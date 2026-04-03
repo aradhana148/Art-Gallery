@@ -913,31 +913,81 @@ def plot_gallery(
     guard_points: Sequence[Point],
     out_path: str,
 ) -> None:
-    fig, ax = plt.subplots(figsize=(8, 8))
+    polygon_color = "tab:blue"
+    hole_color = "tab:red"
 
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 7))
+
+    # ---------- LEFT: input polygon with holes ----------
     ox = [p.x for p in outer] + [outer[0].x]
     oy = [p.y for p in outer] + [outer[0].y]
-    ax.plot(ox, oy, linewidth=2)
+
+    ax1.plot(ox, oy, color=polygon_color, linewidth=2.5, zorder=3)
 
     for hole in holes:
         hx = [p.x for p in hole] + [hole[0].x]
         hy = [p.y for p in hole] + [hole[0].y]
-        ax.plot(hx, hy, linewidth=2)
+        ax1.plot(hx, hy, color=hole_color, linewidth=2.2, zorder=4)
 
+    ax1.set_title(f"Test case {testcase_id}: Input polygon")
+    ax1.set_aspect('equal', adjustable='box')
+    ax1.grid(True, alpha=0.25)
+
+    # ---------- RIGHT: triangulation ----------
     for a, b, c in triangles:
-        tri = [simple_polygon[a], simple_polygon[b], simple_polygon[c], simple_polygon[a]]
-        ax.plot([p.x for p in tri], [p.y for p in tri], linewidth=1)
+        tri = [simple_polygon[a], simple_polygon[b], simple_polygon[c]]
+        tx = [p.x for p in tri] + [tri[0].x]
+        ty = [p.y for p in tri] + [tri[0].y]
+
+        ax2.fill(
+            [p.x for p in tri],
+            [p.y for p in tri],
+            color=polygon_color,
+            alpha=0.18,
+            zorder=1,
+        )
+        ax2.plot(tx, ty, color=polygon_color, linewidth=1.0, zorder=2)
+
+    ax2.plot(ox, oy, color=polygon_color, linewidth=2.5, zorder=4)
+
+    for hole in holes:
+        hx = [p.x for p in hole] + [hole[0].x]
+        hy = [p.y for p in hole] + [hole[0].y]
+        ax2.plot(hx, hy, color=hole_color, linewidth=2.2, zorder=6)
 
     if guard_points:
-        ax.scatter([p.x for p in guard_points], [p.y for p in guard_points], s=60, marker='o')
+        ax2.scatter(
+            [p.x for p in guard_points],
+            [p.y for p in guard_points],
+            s=55,
+            marker='o',
+            color='black',
+            zorder=7,
+        )
 
-    ax.set_title(f"Test case {testcase_id}: polygon with holes and triangulation")
-    ax.set_aspect('equal', adjustable='box')
-    ax.grid(True, alpha=0.25)
+    ax2.set_title(f"Test case {testcase_id}: Triangulation")
+    ax2.set_aspect('equal', adjustable='box')
+    ax2.grid(True, alpha=0.25)
+
+    all_pts = list(outer)
+    for hole in holes:
+        all_pts.extend(hole)
+
+    min_x = min(p.x for p in all_pts)
+    max_x = max(p.x for p in all_pts)
+    min_y = min(p.y for p in all_pts)
+    max_y = max(p.y for p in all_pts)
+
+    pad_x = max(1.0, 0.08 * (max_x - min_x if max_x > min_x else 1.0))
+    pad_y = max(1.0, 0.08 * (max_y - min_y if max_y > min_y else 1.0))
+
+    for ax in (ax1, ax2):
+        ax.set_xlim(min_x - pad_x, max_x + pad_x)
+        ax.set_ylim(min_y - pad_y, max_y + pad_y)
+
     fig.tight_layout()
-    fig.savefig(out_path, dpi=200)
+    fig.savefig(out_path, dpi=200, bbox_inches='tight')
     plt.close(fig)
-
 
 def read_testcases(tokens: List[str]):
     idx = 0
